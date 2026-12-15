@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global natural gas drivers · Robert L. Shenefield</title>
+<meta name="description" content="What's pushing Henry Hub, TTF and JKM natural gas prices up or down, with sources.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .hubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 2px solid var(--ink); }
+  .hub { padding: 22px 24px 24px 0; border-bottom: 1px solid var(--rule); }
+  .hub + .hub { padding-left: 24px; border-left: 1px solid var(--rule); }
+  .hub .name { display: flex; align-items: center; gap: 10px; font: 600 18px/1.2 var(--cond); }
+  .hub .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .hub .where { font-size: 14px; color: var(--muted); margin: 2px 0 14px; }
+  .hub .px { font: 700 44px/1 var(--cond); }
+  .hub .px small { font-size: 16px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .hub .asof { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .signal { margin-top: 20px; }
+  .signal .lbl { font-size: 14px; display: flex; justify-content: space-between; color: var(--muted); }
+  .signal .track { position: relative; height: 14px; background: var(--panel); border: 1px solid var(--rule); margin: 6px 0; }
+  .signal .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .signal .bar { position: absolute; top: 0; bottom: 0; }
+  .signal .read { font-weight: 600; font-size: 15px; }
+  @media (max-width: 820px) { .hubs { grid-template-columns: 1fr; } .hub + .hub { padding-left: 0; border-left: 0; } }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 24px; align-items: center; }
+  .filters span { margin-right: 6px; color: var(--muted); font-size: 15px; }
+  .driver { display: grid; grid-template-columns: 1fr 300px; gap: 10px 32px; padding: 22px 0; border-top: 1px solid var(--rule); }
+  .driver:last-child { border-bottom: 1px solid var(--rule); }
+  .driver h3 { font-size: 22px; margin-bottom: 6px; }
+  .driver p { margin: 0 0 8px; font-size: 16px; }
+  .driver .src { font-size: 14px; color: var(--muted); }
+  .driver .src a { color: var(--muted); }
+  .horizon { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .effects { display: grid; gap: 6px; align-content: start; }
+  .eff { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 15px; }
+  .eff .h { font-weight: 600; }
+  .eff .v { display: flex; align-items: center; gap: 8px; }
+  .eff .pips { display: flex; gap: 3px; }
+  .eff .pips i { width: 16px; height: 8px; background: var(--rule); }
+  .eff.up .pips i.on { background: var(--up); }
+  .eff.down .pips i.on { background: var(--down); }
+  .eff.up .t { color: var(--up); font-weight: 600; }
+  .eff.down .t { color: var(--down); font-weight: 600; }
+  .eff.none { color: var(--muted); }
+  .driver[hidden] { display: none; }
+  @media (max-width: 760px) { .driver { grid-template-columns: 1fr; } }
+  .note { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html">Robert L. Shenefield</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">About</a>
+      <a href="index.html#work">Projects</a>
+      <a href="gas.html" aria-current="page">Gas drivers</a>
+      <a href="roi.html">AI ROI calculator</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap page-intro">
+    <h1>What's moving natural gas prices</h1>
+    <p class="lede">The three benchmark prices that set gas costs around the world, and the forces pushing each one higher or lower right now.</p>
+    <p class="note" id="updated"></p>
+  </div>
+
+  <section style="padding-top:8px">
+    <div class="wrap">
+      <div class="hubs" id="hubs"></div>
+      <p class="note" style="margin-top:14px">The signal bar adds up the drivers below: each one counts 1 or 2 points toward higher or lower prices. It's my read of direction, not a price forecast.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2 style="margin-bottom:8px">Drivers</h2>
+      <div class="filters" role="group" aria-label="Show drivers for">
+        <span>Show drivers for</span>
+        <button class="btn" data-f="all" aria-pressed="true">All prices</button>
+        <button class="btn" data-f="hh" aria-pressed="false">Henry Hub</button>
+        <button class="btn" data-f="ttf" aria-pressed="false">TTF</button>
+        <button class="btn" data-f="jkm" aria-pressed="false">JKM</button>
+      </div>
+      <div id="drivers"></div>
+      <p class="note" style="margin-top:28px">For information only, not investment advice. Prices are the latest public figures I could verify on the date shown and may have moved since.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><span>© 2026 Robert L. Shenefield</span><span>Researched and built with Claude through an agentic workflow.</span></div>
+</footer>
+
+<script>
+const UPDATED = "December 15, 2026";
+const HUBS = {
+  hh:  { name: "Henry Hub", where: "United States", color: "var(--hh)", px: "$3.09", unit: "/MMBtu",
+         asof: "Spot, Dec 8 (EIA). January futures settled near $4.03 on Dec 10." },
+  ttf: { name: "TTF", where: "Europe (Netherlands)", color: "var(--ttf)", px: "€69.90", unit: "/MWh",
+         asof: "Front month, Dec 14 close. About $22/MMBtu, the first close below €70 this winter." },
+  jkm: { name: "JKM", where: "Japan and Korea (LNG)", color: "var(--jkm)", px: "$26.62", unit: "/MMBtu",
+         asof: "Dec 11. Asia's LNG import benchmark." }
+};
+// effect: +2 strongly higher, +1 higher, -1 lower, -2 strongly lower
+const DRIVERS = [
+  { t: "Attacks on LNG tankers in the Strait of Hormuz", horizon: "Right now",
+    d: "Two Qatari LNG carriers were hit in a week, the Umm Slal on Dec 7 and the Al Kharsaah on Dec 14. Every Qatari cargo has to pass through the strait, and Qatar's exports are still well below pre-war levels.",
+    e: { hh: 1, ttf: 2, jkm: 2 },
+    s: [["Al Jazeera", "https://www.aljazeera.com/news/2026/12/15/qatar-lng-gas-carrier-hit-by-unidentified-object-in-strait-of-hormuz"], ["Rigzone", "https://www.rigzone.com/news/qatar_lng_tanker_damaged_after_hormuz_strike-15-dec-2026-185312-article"]] },
+  { t: "Europe's storage is unusually low", horizon: "This winter",
+    d: "EU storage is about 58 to 59% full in mid-December, roughly 11 points below the same time last year. Germany is about 45% full. Europe has to keep bidding for LNG cargoes all winter.",
+    e: { ttf: 2, jkm: 1 },
+    s: [["Finexus", "https://api.finexus.net/api/news/events/58221f75-7641-40fc-bd24-ded086f66249/html"], ["piQ (GIE data)", "https://piqmarkets.com/story/european-gas-holds-near-two-month-low-as-lng-flows-favor-europe"]] },
+  { t: "Record US LNG exports", horizon: "Right now",
+    d: "US exports hit a record 12.06 million tonnes in November, with about 77% going to Europe. Gas flowing into US export plants averaged about 20 Bcf/d in early December. That pulls US gas abroad and floods Europe with supply.",
+    e: { hh: 2, ttf: -2, jkm: -1 },
+    s: [["Finexus (LSEG data)", "https://api.finexus.net/api/news/events/58221f75-7641-40fc-bd24-ded086f66249/html"], ["EIA", "https://www.eia.gov/todayinenergy/detail.php?id=68064"]] },
+  { t: "US storage is above normal", horizon: "Right now",
+    d: "US storage stood at 3,811 Bcf for the week ending Dec 4. The 23 Bcf withdrawal was smaller than expected, so the US enters winter with a cushion.",
+    e: { hh: -2 },
+    s: [["Investing.com", "https://www.investing.com/analysis/the-energy-report-holiday-oil-spill-200693425"], ["NatGasChart (EIA data)", "https://natgaschart.com/"]] },
+  { t: "Colder US outlook for late December", horizon: "Next few weeks",
+    d: "Forecasts hinting at colder weather sent January Henry Hub futures up about 9 to 10% on Dec 10, to their highest level since January.",
+    e: { hh: 1 },
+    s: [["Investing.com", "https://www.investing.com/analysis/the-energy-report-holiday-oil-spill-200693425"]] },
+  { t: "Milder weather in Northwest Europe", horizon: "Next few weeks",
+    d: "Revised forecasts point to milder conditions for the rest of December, which slows storage withdrawals after earlier cold, windless spells.",
+    e: { ttf: -1 },
+    s: [["Finexus", "https://api.finexus.net/api/news/events/58221f75-7641-40fc-bd24-ded086f66249/html"]] },
+  { t: "Soft demand in Asia", horizon: "This winter",
+    d: "One of Japan's warmest autumns on record cut its need for spot cargoes, and South Korea eased winter coal limits to avoid expensive gas. Asia's premium over Europe has narrowed.",
+    e: { jkm: -2 },
+    s: [["Finexus", "https://api.finexus.net/api/news/events/58221f75-7641-40fc-bd24-ded086f66249/html"], ["Global LNG Hub", "https://globallnghub.com/natural-gas-prices-weekly-update-jkm-ttf-and-henry-hub-7-december-2026/"]] },
+  { t: "Data centers are adding gas demand", horizon: "Long term",
+    d: "Gas burned for data center power is estimated at 2.8 Bcf/d in 2026, up from 1.5 Bcf/d in 2024, and gas turbine orders are at their highest since 2000.",
+    e: { hh: 1 },
+    s: [["S&P Global", "https://www.spglobal.com/energy/en/news-research/latest-news/natural-gas/111226-us-midterms-to-dampen-data-center-demand-outlook-boost-shift-to-btm-projects"], ["S&P Global", "https://www.spglobal.com/energy/en/news-research/latest-news/electric-power/080426-data-center-loads-drive-gas-turbine-orders-to-highest-level-since-2000-experts"]] },
+  { t: "A new wave of LNG supply", horizon: "2027",
+    d: "Golden Pass is ramping up, Corpus Christi Stage 3 is nearly complete, and Qatar says its North Field expansion is on track for next year. More supply eases global prices but raises demand for US gas.",
+    e: { hh: 1, ttf: -1, jkm: -1 },
+    s: [["EIA", "https://www.eia.gov/todayinenergy/detail.php?id=68064"], ["CNBC", "https://www.cnbc.com/2026/12/05/hormuz-disruption-cost-qatar-billions-of-dollars-energy-minister.html"]] },
+  { t: "EIA expects a lower 2027 average", horizon: "2027",
+    d: "EIA's December outlook puts Henry Hub at $3.55 on average for 2026 and $3.02 for 2027.",
+    e: { hh: -1 },
+    s: [["EIA Short-Term Energy Outlook", "https://www.eia.gov/outlooks/steo/pdf/steo_full.pdf"]] }
+];
+
+const $ = (s) => document.querySelector(s);
+$("#updated").textContent = "Last updated " + UPDATED + ".";
+
+const MAX = 6;
+function readout(n) {
+  if (n >= 3) return "Leaning higher";
+  if (n >= 1) return "Slightly higher";
+  if (n <= -3) return "Leaning lower";
+  if (n <= -1) return "Slightly lower";
+  return "Balanced";
+}
+$("#hubs").innerHTML = Object.entries(HUBS).map(([k, h]) => {
+  const net = DRIVERS.reduce((a, d) => a + (d.e[k] || 0), 0);
+  const w = Math.min(Math.abs(net), MAX) / MAX * 50;
+  const bar = net >= 0
+    ? `left:50%;width:${w}%;background:var(--up)`
+    : `right:50%;width:${w}%;background:var(--down)`;
+  return `<div class="hub">
+    <div class="name"><span class="dot" style="background:${h.color}"></span>${h.name}</div>
+    <div class="where">${h.where}</div>
+    <div class="px">${h.px}<small>${h.unit}</small></div>
+    <div class="asof">${h.asof}</div>
+    <div class="signal">
+      <div class="lbl"><span>Lower</span><span>Higher</span></div>
+      <div class="track" role="img" aria-label="${h.name} net signal ${net > 0 ? "+" : ""}${net}: ${readout(net)}"><span class="mid"></span><span class="bar" style="${bar}"></span></div>
+      <div class="read">${readout(net)} (${net > 0 ? "+" : ""}${net})</div>
+    </div>
+  </div>`;
+}).join("");
+
+function effRow(k, v) {
+  const name = HUBS[k].name;
+  if (!v) return `<div class="eff none"><span class="h">${name}</span><span class="v">No direct effect</span></div>`;
+  const dir = v > 0 ? "up" : "down";
+  const word = (Math.abs(v) === 2 ? "Strongly " : "") + (v > 0 ? "higher" : "lower");
+  return `<div class="eff ${dir}"><span class="h">${name}</span><span class="v"><span class="pips"><i class="on"></i><i class="${Math.abs(v) === 2 ? "on" : ""}"></i></span><span class="t">${word.charAt(0).toUpperCase() + word.slice(1)}</span></span></div>`;
+}
+$("#drivers").innerHTML = DRIVERS.map((d, i) => `
+  <article class="driver" data-hubs="${Object.keys(d.e).join(" ")}">
+    <div>
+      <div class="horizon">${d.horizon}</div>
+      <h3>${d.t}</h3>
+      <p>${d.d}</p>
+      <div class="src">Sources: ${d.s.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(", ")}</div>
+    </div>
+    <div class="effects" aria-label="Effect on prices">${["hh", "ttf", "jkm"].map(k => effRow(k, d.e[k])).join("")}</div>
+  </article>`).join("");
+
+document.querySelectorAll(".filters .btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".filters .btn").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const f = b.dataset.f;
+  document.querySelectorAll(".driver").forEach(el => {
+    el.hidden = f !== "all" && !el.dataset.hubs.split(" ").includes(f);
+  });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI ROI calculator · Robert L. Shenefield</title>
+<meta name="description" content="Estimate the return on an AI rollout from hours saved, adoption and cost.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  @media (max-width: 820px) { .calc { grid-template-columns: 1fr; gap: 32px; } }
+  .field { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .field:first-child { border-top: 2px solid var(--ink); }
+  .field label { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .field label output { font: 700 20px/1 var(--cond); color: var(--flame); white-space: nowrap; }
+  .field .hint { font-size: 14px; color: var(--muted); margin: 2px 0 8px; }
+  input[type=range] { width: 100%; accent-color: var(--flame); }
+  .out { border-top: 2px solid var(--ink); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .row .v { font: 700 26px/1 var(--cond); white-space: nowrap; }
+  .row.big .v { font-size: 52px; color: var(--flame); }
+  .row.big.neg .v { color: var(--up); }
+  .row .k { max-width: 30ch; }
+  .formula { margin-top: 28px; font-size: 15px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html">Robert L. Shenefield</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">About</a>
+      <a href="index.html#work">Projects</a>
+      <a href="gas.html">Gas drivers</a>
+      <a href="roi.html" aria-current="page">AI ROI calculator</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap page-intro">
+    <h1>What is an AI rollout worth?</h1>
+    <p class="lede">Move the sliders to match a use case. The numbers update as you go. Start with honest baselines: hours saved only count if that time goes to work that matters.</p>
+  </div>
+
+  <section style="padding-top:8px">
+    <div class="wrap calc">
+      <form id="f" aria-label="Assumptions" onsubmit="return false">
+        <div class="field"><label for="users">People using it <output for="users" id="o-users"></output></label><p class="hint">Licensed users in the rollout.</p><input type="range" id="users" min="10" max="5000" step="10" value="250"></div>
+        <div class="field"><label for="hrs">Hours saved per person each week <output for="hrs" id="o-hrs"></output></label><p class="hint">Measured against a baseline, not estimated by the vendor.</p><input type="range" id="hrs" min="0" max="10" step="0.25" value="2"></div>
+        <div class="field"><label for="use">Share of saved time put to good use <output for="use" id="o-use"></output></label><p class="hint">Time saved isn't value until it goes to higher-value work.</p><input type="range" id="use" min="0" max="100" step="5" value="50"></div>
+        <div class="field"><label for="rate">Loaded cost per hour <output for="rate" id="o-rate"></output></label><p class="hint">Salary plus benefits and overhead.</p><input type="range" id="rate" min="30" max="200" step="5" value="75"></div>
+        <div class="field"><label for="other">Other yearly value <output for="other" id="o-other"></output></label><p class="hint">Cost reductions or revenue gains tied to the use case.</p><input type="range" id="other" min="0" max="5000000" step="50000" value="0"></div>
+        <div class="field"><label for="lic">License cost per person each month <output for="lic" id="o-lic"></output></label><p class="hint">AI tool subscriptions.</p><input type="range" id="lic" min="0" max="100" step="1" value="30"></div>
+        <div class="field"><label for="setup">One-time setup and training <output for="setup" id="o-setup"></output></label><p class="hint">Build, integration, security review and training.</p><input type="range" id="setup" min="0" max="1000000" step="10000" value="75000"></div>
+      </form>
+
+      <div aria-live="polite">
+        <div class="out">
+          <div class="row big" id="r-roi-row"><span class="k">First-year return</span><span class="v" id="r-roi"></span></div>
+          <div class="row"><span class="k">Payback</span><span class="v" id="r-pay"></span></div>
+          <div class="row"><span class="k">Yearly value</span><span class="v" id="r-val"></span></div>
+          <div class="row"><span class="k">First-year cost</span><span class="v" id="r-cost"></span></div>
+          <div class="row"><span class="k">First-year net benefit</span><span class="v" id="r-net"></span></div>
+          <div class="row"><span class="k">Hours put back into the business each year</span><span class="v" id="r-hrs"></span></div>
+        </div>
+        <p class="formula">Yearly value = people × hours saved × 48 working weeks × share put to good use × cost per hour, plus other value. First-year cost = licenses for 12 months plus setup. Return = net benefit ÷ cost.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><span>© 2026 Robert L. Shenefield</span><span>Built with Claude through an agentic workflow.</span></div>
+</footer>
+
+<script>
+const ids = ["users", "hrs", "use", "rate", "other", "lic", "setup"];
+const el = (id) => document.getElementById(id);
+const usd = (n) => {
+  const a = Math.abs(n), s = n < 0 ? "−" : "";
+  if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + "M";
+  if (a >= 1e3) return s + "$" + Math.round(a / 1e3).toLocaleString() + "K";
+  return s + "$" + Math.round(a).toLocaleString();
+};
+function calc() {
+  const v = Object.fromEntries(ids.map(i => [i, parseFloat(el(i).value)]));
+  el("o-users").textContent = v.users.toLocaleString();
+  el("o-hrs").textContent = v.hrs.toFixed(2).replace(/\.?0+$/, "") + " hrs";
+  el("o-use").textContent = v.use + "%";
+  el("o-rate").textContent = "$" + v.rate;
+  el("o-other").textContent = usd(v.other);
+  el("o-lic").textContent = "$" + v.lic;
+  el("o-setup").textContent = usd(v.setup);
+
+  const hours = v.users * v.hrs * 48 * (v.use / 100);
+  const value = hours * v.rate + v.other;
+  const yearlyLic = v.users * v.lic * 12;
+  const cost = yearlyLic + v.setup;
+  const net = value - cost;
+  const roi = cost > 0 ? net / cost * 100 : 0;
+  const monthlyNet = (value - yearlyLic) / 12;
+
+  el("r-roi").textContent = cost > 0 ? Math.round(roi).toLocaleString() + "%" : "n/a";
+  el("r-roi-row").classList.toggle("neg", roi < 0);
+  el("r-pay").textContent = monthlyNet <= 0 ? "Doesn't pay back" : (v.setup / monthlyNet < 1 ? "Under 1 month" : (v.setup / monthlyNet).toFixed(1) + " months");
+  el("r-val").textContent = usd(value);
+  el("r-cost").textContent = usd(cost);
+  el("r-net").textContent = usd(net);
+  el("r-hrs").textContent = Math.round(hours).toLocaleString();
+}
+ids.forEach(i => el(i).addEventListener("input", calc));
+calc();
+</script>
+</body>
+</html>
