@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build your perfect AI analyst · Robert L. Shenefield</title>
+<meta name="claude:search" content="A short click-through game where you pick a top skill in six rounds to build your perfect AI and predictive intelligence analyst, then see who you built. Light layout with a pipeline progress bar and big choice buttons; a personality-quiz style hiring game.">
+<meta name="description" content="Pick a top skill in six rounds and build your perfect AI and predictive intelligence analyst.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .game { padding: 40px 0 72px; }
+  .track { display: flex; align-items: center; margin: 0 0 36px; max-width: 560px; }
+  .track span { width: 26px; height: 26px; border-radius: 50%; border: 6px solid var(--ink); background: var(--paper); flex: none; transition: background .25s, border-color .25s; }
+  .track span.done { background: var(--flame); border-color: var(--flame); }
+  .track span.cur { border-color: var(--flame); }
+  .track i { flex: 1; height: 6px; background: var(--ink); }
+  .round { font: 600 16px/1.2 var(--cond); color: var(--muted); margin-bottom: 6px; }
+  .q { font-size: clamp(30px, 4.4vw, 48px); margin-bottom: 8px; }
+  .sub { color: var(--muted); margin-bottom: 26px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 980px; }
+  .opt { text-align: left; background: var(--panel); border: 1.5px solid var(--rule); border-radius: 4px; padding: 18px 18px 20px; cursor: pointer; font: inherit; color: var(--ink); min-height: 44px; }
+  .opt:hover { border-color: var(--flame); }
+  .opt b { display: block; font: 600 21px/1.15 var(--cond); margin-bottom: 6px; }
+  .opt span { font-size: 15px; color: var(--muted); line-height: 1.45; display: block; }
+  .opt .stat { margin-top: 10px; font-size: 13px; color: var(--flame); font-weight: 600; }
+  .back { margin-top: 22px; background: none; border: 0; color: var(--muted); font: 500 15px var(--body); cursor: pointer; padding: 8px 0; text-decoration: underline; }
+
+  .build { max-width: 640px; }
+  .bars { margin: 22px 0 8px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 12px; padding: 6px 0; font-weight: 500; }
+  .bar .t { height: 14px; background: var(--panel); border: 1px solid var(--rule); }
+  .bar .f { display: block; height: 100%; width: 0; background: var(--flame); transition: width 1s ease-out; }
+  .bar .n { font: 700 18px/1 var(--cond); text-align: right; }
+  .picked { list-style: none; padding: 0; margin: 18px 0 0; }
+  .picked li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 16px; }
+  .picked li:last-child { border-bottom: 1px solid var(--rule); }
+  .picked em { font-style: normal; color: var(--muted); }
+
+  .reveal { display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: center; max-width: 900px; }
+  .reveal img { border-radius: 4px; border: 6px solid var(--flame); }
+  .reveal h2 { font-size: clamp(36px, 5.4vw, 60px); margin: 6px 0 14px; }
+  .reveal .pre { font: 600 18px/1.2 var(--cond); color: var(--muted); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+  .actions a, .actions button { font: 600 16px/1 var(--body); padding: 13px 18px; border-radius: 3px; text-decoration: none; cursor: pointer; }
+  .primary { background: var(--flame); color: #fff; border: 1.5px solid var(--flame); }
+  .primary:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+  .contact-line { margin-top: 16px; font-size: 16px; }
+  @media (max-width: 700px) { .reveal { grid-template-columns: 1fr; gap: 20px; } .reveal img { max-width: 180px; } .bar { grid-template-columns: 110px 1fr 36px; } }
+  .pop { animation: pop .5s ease-out; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="index.html">Robert L. Shenefield</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">About</a>
+      <a href="index.html#work">Projects</a>
+      <a href="gas.html">Gas drivers</a>
+      <a href="roi.html">AI ROI calculator</a>
+      <a href="game.html" aria-current="page">Build an analyst</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap game">
+  <div id="stage" aria-live="polite"></div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><span>© 2026 Robert L. Shenefield</span><span>Built with Claude through an agentic workflow.</span></div>
+</footer>
+
+<script>
+{
+const ROUNDS = [
+  { q: "Pick their foundation", sub: "Every great analyst starts somewhere.", opts: [
+    ["MBA in Data Analytics", "Finished with a 4.0 GPA and an award for excellence in graduate data analytics.", "data"],
+    ["Accounting degree", "A BS in Accounting, so every number ties out to the penny.", "biz"],
+    ["Finance scholar", "Earned the Radbill Scholarship in finance.", "biz"],
+    ["Honor society leader", "Vice President of Beta Alpha Psi, the accounting and finance honor society.", "comm"] ] },
+  { q: "Give them an AI superpower", sub: "Choose the one that would impress your boss most.", opts: [
+    ["Copilot early adopter", "Picked for a Fortune 500 energy company's first Microsoft Copilot program.", "ai"],
+    ["Agentic AI pilot", "Tested Copilot Cowork to automate forecasting and reporting, focused on ROI.", "ai"],
+    ["AI Academy founder", "Came up with a company AI training program that earned 100% positive feedback.", "comm"],
+    ["Builds with Claude", "Ships real websites, dashboards and decks through agentic AI workflows.", "ai"] ] },
+  { q: "Choose their data toolkit", sub: "What do they reach for first?", opts: [
+    ["Power BI and DAX", "Rebuilt P&L reporting in Power BI and saved analysts 40 hours a month.", "data"],
+    ["API pipelines", "Built Azure and EIA data feeds that saved 100 hours of manual work.", "data"],
+    ["Microsoft Fabric", "Champions a single, governed home for data that Copilot can use.", "ai"],
+    ["SAP BW tuning", "Made financial reporting queries run 50% faster on average.", "data"] ] },
+  { q: "Pick their business brain", sub: "Insight only counts if it moves the business.", opts: [
+    ["Forecasting at scale", "Forecasts and scenario-models $300MM+ of costs across 35 global plants.", "biz"],
+    ["Cost cutter", "Used Copilot in Power BI to find $2MM in transportation cost savings.", "biz"],
+    ["Value chain P&L architect", "Built 18 value-chain profit and loss statements from scratch.", "biz"],
+    ["Productivity driver", "Helped deliver a $17MM year-over-year productivity gain.", "biz"] ] },
+  { q: "Give them energy market instincts", sub: "They need to know what moves the molecules.", opts: [
+    ["Refining margins", "Speaks fluent crack spreads and refining margin math.", "energy"],
+    ["Natural gas and NGLs", "Tracks Henry Hub, LNG flows and natural gas liquids.", "energy"],
+    ["Margin benchmarking", "Automated an OPIS margin benchmark for a clean products business.", "energy"],
+    ["Big-deal experience", "Set up systems for a $21 billion retail divestiture.", "energy"] ] },
+  { q: "Finally, how do they lead people?", sub: "The best analysts bring everyone along.", opts: [
+    ["Toastmasters president", "Ran a company Toastmasters club to sharpen everyone's presenting.", "comm"],
+    ["Community builder", "Grew a young professionals group's membership 50% as president.", "comm"],
+    ["Trusted overseer", "Serves on a credit union's supervisory committee, reviewing audits.", "biz"],
+    ["Boardroom presenter", "Presents monthly results to senior leaders with confidence.", "comm"] ] }
+];
+const STATS = { ai: "AI fluency", data: "Data engineering", biz: "Business value", energy: "Energy know-how", comm: "Leadership" };
+const CODENAMES = { ai: "The Prompt Whisperer", data: "The Pipeline Architect", biz: "The ROI Machine", energy: "The Molecule Oracle", comm: "The Room Commander" };
+
+const stage = document.getElementById("stage");
+let picks = [];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const track = (n) => '<div class="track" aria-hidden="true">' + ROUNDS.map((_, i) =>
+  (i ? "<i></i>" : "") + `<span class="${i < n ? "done" : i === n ? "cur" : ""}"></span>`).join("") + "</div>";
+
+function intro() {
+  picks = [];
+  stage.innerHTML = `<div class="pop">${track(-1)}
+    <h1 style="max-width:16ch;margin-bottom:16px">Build your perfect AI and predictive intelligence analyst</h1>
+    <p class="lede">Six rounds. In each one, pick the skill you'd want most. At the end, we'll assemble your analyst.</p>
+    <div class="actions"><button class="primary" id="go">Start building</button></div></div>`;
+  document.getElementById("go").onclick = () => round(0);
+  document.getElementById("go").focus();
+}
+
+function round(i) {
+  const r = ROUNDS[i];
+  stage.innerHTML = `<div class="pop">${track(i)}
+    <div class="round">Round ${i + 1} of ${ROUNDS.length}</div>
+    <h1 class="q">${r.q}</h1><p class="sub">${r.sub}</p>
+    <div class="opts">${r.opts.map((o, k) => `<button class="opt" data-k="${k}"><b>${o[0]}</b><span>${o[1]}</span><span class="stat">+ ${STATS[o[2]]}</span></button>`).join("")}</div>
+    ${i ? '<button class="back" id="back">Change my last pick</button>' : ""}</div>`;
+  stage.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    picks[i] = r.opts[+b.dataset.k];
+    i + 1 < ROUNDS.length ? round(i + 1) : build();
+  });
+  const back = document.getElementById("back");
+  if (back) back.onclick = () => { picks.length = i - 1; round(i - 1); };
+  stage.querySelector(".opt").focus();
+}
+
+function build() {
+  const score = { ai: 2, data: 2, biz: 2, energy: 2, comm: 2 };
+  picks.forEach(p => score[p[2]] += 3);
+  const top = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
+  stage.innerHTML = `<div class="build pop">${track(ROUNDS.length)}
+    <div class="round">Assembling your analyst</div>
+    <h1 class="q">Codename: ${CODENAMES[top]}</h1>
+    <div class="bars">${Object.keys(STATS).map(k => `<div class="bar"><span>${STATS[k]}</span><span class="t"><span class="f" data-w="${Math.min(100, score[k] * 9)}"></span></span><span class="n">${score[k] * 9 > 99 ? 99 : score[k] * 9}</span></div>`).join("")}</div>
+    <ul class="picked">${picks.map(p => `<li>${esc(p[0])} <em>· ${STATS[p[2]]}</em></li>`).join("")}</ul>
+    <div class="actions"><button class="primary" id="meet">Meet your analyst</button></div></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    stage.querySelectorAll(".f").forEach(f => f.style.width = f.dataset.w + "%")));
+  document.getElementById("meet").onclick = reveal;
+}
+
+function reveal() {
+  stage.innerHTML = `<div class="reveal pop">
+    <img src="headshot.jpg" alt="Robert L. Shenefield" width="240" height="240">
+    <div>
+      <div class="pre">Congratulations. You built…</div>
+      <h2>Robert L. Shenefield</h2>
+      <p class="lede">Every skill in this game came from Robert's real education and work history. However you build your perfect analyst, you get the same answer.</p>
+      <p class="contact-line">Want to talk with the real thing? <a href="mailto:RobertShenefield@gmail.com">RobertShenefield@gmail.com</a> · (419) 306-7087</p>
+      <div class="actions">
+        <a class="primary" href="mailto:RobertShenefield@gmail.com?subject=I%20built%20you">Email Robert</a>
+        <a class="ghost" href="https://www.linkedin.com/in/robertshenefield/">Connect on LinkedIn</a>
+        <button class="ghost" id="again">Play again (it's still Robert)</button>
+      </div>
+    </div></div>`;
+  document.getElementById("again").onclick = intro;
+}
+
+intro();
+}
+</script>
+</body>
+</html>
