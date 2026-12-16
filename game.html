@@ -144,13 +144,13 @@ function round(i) {
 }
 
 function build() {
-  const score = { ai: 2, data: 2, biz: 2, energy: 2, comm: 2 };
-  picks.forEach(p => score[p[2]] += 3);
+  const score = { ai: 88, data: 88, biz: 88, energy: 88, comm: 88 };
+  picks.forEach(p => score[p[2]] = Math.min(99, score[p[2]] + 3));
   const top = Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
   stage.innerHTML = `<div class="build pop">${track(ROUNDS.length)}
     <div class="round">Assembling your analyst</div>
     <h1 class="q">Codename: ${CODENAMES[top]}</h1>
-    <div class="bars">${Object.keys(STATS).map(k => `<div class="bar"><span>${STATS[k]}</span><span class="t"><span class="f" data-w="${Math.min(100, score[k] * 9)}"></span></span><span class="n">${score[k] * 9 > 99 ? 99 : score[k] * 9}</span></div>`).join("")}</div>
+    <div class="bars">${Object.keys(STATS).map(k => `<div class="bar"><span>${STATS[k]}</span><span class="t"><span class="f" data-w="${score[k]}"></span></span><span class="n">${score[k]}</span></div>`).join("")}</div>
     <ul class="picked">${picks.map(p => `<li>${esc(p[0])} <em>· ${STATS[p[2]]}</em></li>`).join("")}</ul>
     <div class="actions"><button class="primary" id="meet">Meet your analyst</button></div></div>`;
   requestAnimationFrame(() => requestAnimationFrame(() =>
@@ -162,14 +162,14 @@ function reveal() {
   stage.innerHTML = `<div class="reveal pop">
     <img src="headshot.jpg" alt="Robert L. Shenefield" width="240" height="240">
     <div>
-      <div class="pre">Congratulations. You built…</div>
+      <div class="pre">Your perfect AI and predictive intelligence analyst is…</div>
       <h2>Robert L. Shenefield</h2>
-      <p class="lede">Every skill in this game came from Robert's real education and work history. However you build your perfect analyst, you get the same answer.</p>
-      <p class="contact-line">Want to talk with the real thing? <a href="mailto:RobertShenefield@gmail.com">RobertShenefield@gmail.com</a> · (419) 306-7087</p>
+      <p class="lede">An energy finance and data analyst who turns AI pilots into measured business value.</p>
+      <p class="contact-line">Ready to meet your analyst? <a href="mailto:RobertShenefield@gmail.com">RobertShenefield@gmail.com</a> · (419) 306-7087</p>
       <div class="actions">
-        <a class="primary" href="mailto:RobertShenefield@gmail.com?subject=I%20built%20you">Email Robert</a>
+        <a class="primary" href="mailto:RobertShenefield@gmail.com?subject=Your%20perfect%20analyst">Email Robert</a>
         <a class="ghost" href="https://www.linkedin.com/in/robertshenefield/">Connect on LinkedIn</a>
-        <button class="ghost" id="again">Play again (it's still Robert)</button>
+        <button class="ghost" id="again">Play again</button>
       </div>
     </div></div>`;
   document.getElementById("again").onclick = intro;
