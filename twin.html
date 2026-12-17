@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Robert's AI twin · Robert L. Shenefield</title>
+<meta name="claude:search" content="A conversational page where you ask questions out loud or by typing and an AI twin of a job candidate answers in the first person, with spoken replies. A large circular portrait with a glowing ring sits beside a chat transcript and suggested questions; an interview Q&A bot or digital twin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--paper:#EEF1EF;--panel:#F8FAF9;--ink:#15202B;--muted:#55626C;--rule:#C9D1CF;--flame:#2747D6;--navy:#15202B;--cond:'IBM Plex Sans Condensed','Arial Narrow',Arial,sans-serif;--body:'IBM Plex Sans',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--flame);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:100vh}
+.stage{background:radial-gradient(120% 90% at 30% 20%,#2747D6 0%,#1B2F7A 45%,#15202B 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 28px;gap:18px;text-align:center;position:relative}
+.ai-tag{position:absolute;top:18px;left:20px;font-size:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:5px 10px;border-radius:999px}
+.face{position:relative;width:min(340px,62vw);aspect-ratio:1}
+.face img{width:100%;height:100%;border-radius:50%;display:block;position:relative;z-index:2;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(255,255,255,.35);z-index:1;transition:border-color .3s}
+.wave{position:absolute;inset:-34px;z-index:0;opacity:0;transition:opacity .3s}
+.app[data-s=listening] .ring{border-color:#9FB4FF;animation:breathe 1.6s ease-in-out infinite}
+.app[data-s=thinking] .ring{border-color:#fff;border-style:dashed;animation:spin 6s linear infinite}
+.app[data-s=speaking] .wave{opacity:1}
+.app[data-s=speaking] .ring{border-color:#fff}
+@keyframes breathe{50%{transform:scale(1.05);opacity:.6}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage h1{font:700 clamp(30px,3.6vw,44px)/1.05 var(--cond);margin:8px 0 0}
+.stage .sub{margin:0;color:#D2DDF1;max-width:34ch}
+.status{font:600 16px/1 var(--cond);color:#fff;min-height:18px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.stage{padding-top:64px}}
+</style>
+<div class="app" id="app" data-s="idle">
+  <section class="stage">
+    <span class="ai-tag">AI twin · answers from public info only</span>
+    <div class="face">
+      <svg class="wave" id="wave" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <span class="ring"></span>
+      <img src="twin-avatar.png" alt="Robert L. Shenefield" width="340" height="340">
+    </div>
+    <h1>Robert L. Shenefield</h1>
+    <p class="sub">I'm Robert's AI twin. Ask me about his experience, how he approaches AI strategy and analytics, or how this twin was built.</p>
+    <div class="status" id="status" aria-live="polite">Ready for your question</div>
+  </section>
+
+<style>
+.talk{display:flex;flex-direction:column;height:100vh;padding:28px 32px 20px;gap:16px}
+@media(max-width:900px){.talk{height:auto;min-height:70vh}}
+.talk header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.talk header h2{font:700 24px/1.1 var(--cond);margin:0}
+.opts{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:15px;color:var(--muted)}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts select{font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--panel)}
+.log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:6px}
+.msg{max-width:85%;padding:12px 16px;border-radius:14px;white-space:pre-wrap}
+.msg.q{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--panel);border:1px solid var(--rule);border-bottom-left-radius:4px}
+.msg.a .who{display:block;font:600 14px/1.2 var(--cond);color:var(--flame);margin-bottom:4px}
+.empty{color:var(--muted);margin:auto 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{text-align:left;border:1.5px solid var(--rule);background:var(--panel);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:15px;color:var(--ink);min-height:40px}
+.chip:hover{border-color:var(--flame);color:var(--flame)}
+.ask{display:flex;gap:10px;align-items:flex-end}
+.ask textarea{flex:1;resize:none;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:#fff;min-height:52px;max-height:140px}
+.ask textarea:focus{border-color:var(--flame);outline:none}
+.btn{min-width:52px;height:52px;border-radius:10px;border:0;cursor:pointer;font-weight:600;padding:0 16px}
+.send{background:var(--flame);color:#fff}
+.send:disabled{opacity:.5;cursor:default}
+.mic{background:var(--ink);color:#fff;display:flex;align-items:center;gap:8px}
+.mic[aria-pressed=true]{background:#B4361E}
+.mic[hidden],.stop[hidden]{display:none}
+.stop{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+.fine{font-size:13px;color:var(--muted);margin:0}
+.fine a{color:var(--flame)}
+</style>
+  <section class="talk">
+    <header>
+      <h2>Ask Robert's AI twin</h2>
+      <div class="opts">
+        <label><input type="checkbox" id="speakOn" checked> Speak answers</label>
+        
+      </div>
+    </header>
+    <div class="log" id="log" aria-live="polite">
+      <p class="empty" id="empty">Pick a question or ask your own. Answers come only from Robert's résumé and public information on this site.</p>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="ask">
+      <button class="btn mic" id="mic" aria-pressed="false" hidden aria-label="Ask out loud">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg><span id="micTxt">Talk</span>
+      </button>
+      <textarea id="q" rows="1" placeholder="Ask a question…" aria-label="Your question"></textarea>
+      <button class="btn send" id="send">Ask</button>
+      <button class="btn stop" id="stop" hidden>Stop</button>
+    </div>
+    <p class="fine">This is an AI, not Robert. It can make mistakes, speaks only for Robert and never for any employer, and uses public information only. Questions are sent to Anthropic's Claude to answer and aren't stored on this site. <a href="index.html">Back to robertshenefield.com</a></p>
+  </section>
+</div>
+
+<script>
+{
+const WORKER = "https://robert-twin.robertshenefield.workers.dev";
+const CHIPS = [
+  "Why would you be a great hire?",
+  "How would you measure the ROI of AI?",
+  "How do you balance AI adoption with security?",
+  "What would your first 90 days look like?",
+  "Tell me about a time AI saved money.",
+  "Are you an AI? How were you built?"
+];
+const $ = (id) => document.getElementById(id);
+const app = $("app"), log = $("log"), q = $("q"), send = $("send"), stopB = $("stop"), statusEl = $("status");
+let history = [], busy = false, ctrl = null;
+const setState = (s, msg) => { app.dataset.s = s; statusEl.textContent = msg; };
+
+// sound-wave ring
+const wave = $("wave"), N = 48;
+for (let i = 0; i < N; i++) { const l = document.createElementNS("http://www.w3.org/2000/svg", "line"); l.setAttribute("stroke", "#9FB4FF"); l.setAttribute("stroke-width", "3"); l.setAttribute("stroke-linecap", "round"); wave.appendChild(l); }
+const lines = [...wave.children];
+function drawWave(ts) {
+  const t = ts / 1000, on = app.dataset.s === "speaking";
+  lines.forEach((l, i) => {
+    const a = i / N * Math.PI * 2, amp = on ? 6 + 9 * Math.abs(Math.sin(t * 5 + i * 0.7) * Math.cos(t * 2.3 + i * 0.3)) : 2;
+    l.setAttribute("x1", 100 + Math.cos(a) * 88); l.setAttribute("y1", 100 + Math.sin(a) * 88);
+    l.setAttribute("x2", 100 + Math.cos(a) * (88 + amp)); l.setAttribute("y2", 100 + Math.sin(a) * (88 + amp));
+  });
+  requestAnimationFrame(drawWave);
+}
+requestAnimationFrame(drawWave);
+
+function bubble(kind, text) {
+  const e = $("empty"); if (e) e.remove();
+  const d = document.createElement("div"); d.className = "msg " + kind;
+  if (kind === "a") { const w = document.createElement("span"); w.className = "who"; w.textContent = "Robert's AI twin"; d.appendChild(w); }
+  const body = document.createElement("span"); body.textContent = text; d.appendChild(body);
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return body;
+}
+$("chips").innerHTML = CHIPS.map((c, i) => `<button class="chip" data-i="${i}">${c}</button>`).join("");
+$("chips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) ask(CHIPS[+b.dataset.i]); });
+
+// male browser voice
+const synth = window.speechSynthesis;
+const MALE = /\b(Andrew|Guy|Brian|Christopher|Eric|Roger|Steffan|Davis|Tony|Jason|David|Mark|Daniel|George|James|Thomas|Alex|Fred|Aaron|Arthur|Oliver|Male)\b/i;
+let voice = null;
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^en/i.test(v.lang));
+  const male = vs.filter(v => MALE.test(v.name)).sort((a, b) => (/Natural|Online/i.test(b.name) - /Natural|Online/i.test(a.name)) || (/en-US/i.test(b.lang) - /en-US/i.test(a.lang)));
+  voice = male[0] || null;
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; } else { $("speakOn").closest("label").hidden = true; }
+function speak(text) {
+  if (!synth || !$("speakOn").checked) return Promise.resolve();
+  return new Promise((res) => {
+    const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = 1.02;
+    u.onstart = () => setState("speaking", "Speaking…");
+    u.onend = u.onerror = () => { setState("idle", "Ready for your question"); res(); };
+    synth.cancel(); synth.speak(u);
+  });
+}
+function stopSpeaking() { try { synth && synth.cancel(); } catch (e) {} }
+
+async function ask(text) {
+  text = (text || "").trim(); if (!text || busy) return;
+  busy = true; send.disabled = true; stopB.hidden = false; q.value = ""; stopSpeaking();
+  bubble("q", text); const out = bubble("a", "…");
+  setState("thinking", "Thinking…");
+  const messages = [];
+  history.slice(-4).forEach(h => messages.push({ role: "user", content: h.q }, { role: "assistant", content: h.a }));
+  messages.push({ role: "user", content: text.slice(0, 800) });
+  ctrl = new AbortController();
+  try {
+    const r = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }), signal: ctrl.signal });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.text) throw { code: d.error || "error" };
+    out.textContent = d.text; history.push({ q: text, a: d.text });
+    busy = false; send.disabled = false; stopB.hidden = !(synth && $("speakOn").checked);
+    await speak(d.text);
+  } catch (e) {
+    out.textContent = e && e.name === "AbortError" ? "Stopped." : (e && e.code === "rate_limited" ? "I'm getting a lot of questions right now. Give me a minute and try again." : "I couldn't answer that just now. Please try again, or email the real Robert at RobertShenefield@gmail.com.");
+  }
+  busy = false; send.disabled = false; stopB.hidden = true; setState("idle", "Ready for your question");
+}
+send.onclick = () => ask(q.value);
+q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(q.value); } });
+stopB.onclick = () => { try { ctrl && ctrl.abort(); } catch (e) {} stopSpeaking(); };
+
+// talk button (Chrome and Edge)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const mic = $("mic"); mic.hidden = false;
+  const rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+  let heard = "", on = false;
+  rec.onresult = (e) => { heard = [...e.results].map(r => r[0].transcript).join(" "); q.value = heard; };
+  rec.onstart = () => { on = true; mic.setAttribute("aria-pressed", "true"); $("micTxt").textContent = "Done"; setState("listening", "Listening…"); };
+  rec.onend = () => { on = false; mic.setAttribute("aria-pressed", "false"); $("micTxt").textContent = "Talk"; setState("idle", "Ready for your question"); if (heard.trim()) { const t = heard; heard = ""; ask(t); } };
+  rec.onerror = (e) => { if (e.error === "not-allowed") mic.hidden = true; };
+  mic.onclick = () => { if (on) { rec.stop(); return; } stopSpeaking(); heard = ""; try { rec.start(); } catch (e) {} };
+}
+}
+</script>
+</body>
+</html>
